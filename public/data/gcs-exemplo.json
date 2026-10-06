@@ -1,0 +1,10 @@
+[
+  { "id": "ex-1", "campus": "parnaiba", "nome": "GC Centro", "bairro": "Centro", "dia": 2, "horario": "19:30", "publico": "Todos", "lider_nome": "Ana e Paulo", "lider_whatsapp": "5586999990001", "lat": -2.904, "lng": -41.775 },
+  { "id": "ex-2", "campus": "parnaiba", "nome": "GC Esperança", "bairro": "São José", "dia": 3, "horario": "19:30", "publico": "Todos", "lider_nome": "Marcos Silva", "lider_whatsapp": "5586999990002", "lat": -2.896, "lng": -41.768 },
+  { "id": "ex-3", "campus": "parnaiba", "nome": "GC Família Pindorama", "bairro": "Pindorama", "dia": 4, "horario": "20:00", "publico": "Casais", "lider_nome": "Carla e Diego", "lider_whatsapp": "5586999990003", "lat": -2.918, "lng": -41.760 },
+  { "id": "ex-4", "campus": "parnaiba", "nome": "GC Frei Higino", "bairro": "Frei Higino", "dia": 2, "horario": "20:00", "publico": "Todos", "lider_nome": "Rafael Sousa", "lider_whatsapp": "5586999990004", "lat": -2.911, "lng": -41.785 },
+  { "id": "ex-5", "campus": "parnaiba", "nome": "GC Jovens Reis Velloso", "bairro": "Reis Velloso", "dia": 5, "horario": "19:30", "publico": "Jovens", "lider_nome": "Lucas Oliveira", "lider_whatsapp": "5586999990005", "lat": -2.922, "lng": -41.748 },
+  { "id": "ex-6", "campus": "parnaiba", "nome": "GC Dirceu", "bairro": "Dirceu Arcoverde", "dia": 3, "horario": "19:00", "publico": "Todos", "lider_nome": "Francisca Lima", "lider_whatsapp": "5586999990006", "lat": -2.930, "lng": -41.770 },
+  { "id": "ex-7", "campus": "parnaiba", "nome": "GC Mulheres de Fé", "bairro": "Piauí", "dia": 4, "horario": "19:30", "publico": "Mulheres", "lider_nome": "Juliana Costa", "lider_whatsapp": "5586999990007", "lat": -2.888, "lng": -41.779 },
+  { "id": "ex-8", "campus": "parnaiba", "nome": "GC Fátima", "bairro": "Nossa Senhora de Fátima", "dia": 6, "horario": "17:00", "publico": "Todos", "lider_nome": "José e Maria", "lider_whatsapp": "5586999990008", "lat": -2.915, "lng": -41.772 }
+]
