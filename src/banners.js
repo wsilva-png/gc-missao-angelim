@@ -13,7 +13,7 @@ const DRIVE = 'https://www.googleapis.com/drive/v3';
 const PASTA = "mimeType = 'application/vnd.google-apps.folder'";
 const LISTA_TTL = 600;       // a lista fica 10 min em cache
 const IMG_TTL = 86400;       // a imagem fica 1 dia em cache (a chave muda quando o arquivo muda)
-const CACHE_V = 'v3';
+const CACHE_V = 'v4';
 
 let tokenMem = null;
 
@@ -113,7 +113,7 @@ async function dadosDoBanco(env) {
   return rows.map((g) => ({ nome: g.nome, sup: g.supervisao, dia: g.dia, hora: g.horario || '', bairro: g.bairro || '', lider: g.lider || '', pasta: g.pasta_drive || null }));
 }
 export async function limparCache(origem) {
-  await caches.default.delete(new Request(origem + '/__cache/' + CACHE_V + '/catalogo'));
+  await caches.default.delete(new Request(origem + '/__cache/' + CACHE_V + '/drive'));
 }
 
 async function dadosDaPlanilha(env, raiz) {
@@ -137,13 +137,18 @@ async function dadosDaPlanilha(env, raiz) {
   });
 }
 
-async function montar(env, origem) {
-  const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
-  const raiz = env.GC_PASTA_RAIZ || info.raiz;
+// Dados dos GCs (nome, supervisão, dia, horário, bairro, líder): vêm SEMPRE na hora do banco do painel,
+// para a busca ficar igual ao painel. Só a varredura do Drive (pastas e banners) fica em cache.
+async function dadosDosGCs(env, origem, raiz) {
   let doBanco = null;
   try { doBanco = await dadosDoBanco(env); } catch (e) { console.error('supabase', e); }
-  if (doBanco && doBanco.length) info.gcs = doBanco;
-  else { try { const pl = await dadosDaPlanilha(env, raiz); if (pl && pl.length) info.gcs = pl; } catch (e) { console.error('planilha', e); } }
+  if (doBanco && doBanco.length) return { gcs: doBanco, banco: true };
+  const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
+  try { const pl = await dadosDaPlanilha(env, raiz); if (pl && pl.length) return { gcs: pl, banco: false }; } catch (e) { console.error('planilha', e); }
+  return { gcs: info.gcs, banco: false };
+}
+
+async function varrerDrive(env, raiz) {
   const naRaiz = await listar(env, `'${raiz}' in parents and ${PASTA}`);
   // pastas das supervisões: "GC's BLUE", "GC's SUPERVISÃO BLUE"... (o ARQUIVADOS fica de fora)
   const CORES = ['BLUE', 'GREEN', 'RED', 'YELLOW'];
@@ -161,35 +166,36 @@ async function montar(env, origem) {
   const supDe = Object.fromEntries(sups.map((s) => [s.id, s.name.trim().split(/\s+/).pop().toUpperCase()]));
   const pastas = await filhos(env, sups.map((s) => s.id), PASTA);
   const imgs = await filhos(env, pastas.map((p) => p.id), "mimeType contains 'image/'");
-
-  const porNome = {};
-  for (const p of pastas) {
+  return pastas.map((p) => {
     const arqs = imgs.filter((i) => (i.parents || []).includes(p.id));
     const pega = (re) => {
       const a = arqs.filter((i) => re.test(i.name.toUpperCase())).sort((x, y) => String(y.modifiedTime).localeCompare(String(x.modifiedTime)))[0];
       return a ? { id: a.id, nome: a.name, tam: +a.size || 0, mod: a.modifiedTime } : null;
     };
-    const nomePasta = p.name.replace(/^\s*GC\s+/i, '').trim();
-    const kp = chave(nomePasta);
-    const i = info.gcs.find((x) => chave(x.nome) === kp) || info.gcs.find((x) => semI(chave(x.nome)) === semI(kp))
-      || info.gcs.find((x) => norm(x.nome) === norm(nomePasta))
-      || info.gcs.find((x) => x.pasta && x.pasta === p.id) || {};
+    return { id: p.id, nome: p.name.replace(/^\s*GC\s+/i, '').trim(), sup: supDe[(p.parents || [])[0]] || '', feed: pega(/FEED/), st: pega(/STOR|\bST\b|-ST\./) };
+  });
+}
+
+function juntar(dados, pastas) {
+  const lista = dados.gcs;
+  const porNome = {};
+  for (const p of pastas) {
+    const kp = chave(p.nome);
+    const i = lista.find((x) => x.pasta && x.pasta === p.id) || lista.find((x) => chave(x.nome) === kp)
+      || lista.find((x) => semI(chave(x.nome)) === semI(kp)) || lista.find((x) => norm(x.nome) === norm(p.nome)) || null;
+    if (!i && dados.banco) continue; // com o banco do painel: pasta sem GC ativo cadastrado fica de fora
+    i && (i._achou = true);
     const g = {
-      nome: i.nome || nomePasta, sup: supDe[(p.parents || [])[0]] || i.sup || '', dia: i.dia ?? null, hora: i.hora || '',
-      bairro: i.bairro || '', lider: i.lider || '', feed: pega(/FEED/), st: pega(/STOR|\bST\b|-ST\./),
+      nome: i ? i.nome : p.nome, sup: (dados.banco && i && i.sup) || p.sup || (i && i.sup) || '', dia: i ? i.dia ?? null : null, hora: i ? i.hora || '' : '',
+      bairro: i ? i.bairro || '' : '', lider: i ? i.lider || '' : '', feed: p.feed, st: p.st,
     };
     const novo = [g.feed, g.st].filter(Boolean).map((f) => f.mod).sort().pop() || '';
     const k = semI(chave(g.nome));
     // pasta repetida com o mesmo nome: fica a de banner mais novo
     if (!porNome[k] || novo > porNome[k]._novo) porNome[k] = Object.assign(g, { _novo: novo });
   }
-  // com o banco do painel: só aparecem os GCs ativos de lá (pasta sem cadastro fica de fora)
-  if (doBanco && doBanco.length) {
-    const ativos = new Set(info.gcs.map((i) => semI(chave(i.nome))));
-    for (const k of Object.keys(porNome)) if (!ativos.has(k)) delete porNome[k];
-  }
-  // GC da lista que ainda não tem pasta no Drive: aparece sem banner
-  for (const i of info.gcs) {
+  // GC cadastrado que ainda não tem pasta/banner no Drive: aparece sem banner
+  for (const i of lista) {
     const k = semI(chave(i.nome));
     if (!porNome[k]) porNome[k] = { nome: i.nome, sup: i.sup, dia: i.dia ?? null, hora: i.hora || '', bairro: i.bairro || '', lider: i.lider || '', feed: null, st: null };
   }
@@ -198,12 +204,20 @@ async function montar(env, origem) {
 }
 
 async function catalogo(env, ctx, origem, forcar) {
+  const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
+  const raiz = env.GC_PASTA_RAIZ || info.raiz;
   const cache = caches.default;
-  const chave = new Request(origem + '/__cache/' + CACHE_V + '/catalogo');
-  if (!forcar) { const hit = await cache.match(chave); if (hit) return hit.json(); }
-  const cat = await montar(env, origem);
-  ctx.waitUntil(cache.put(chave, new Response(JSON.stringify(cat), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + LISTA_TTL } })));
-  return cat;
+  const k = new Request(origem + '/__cache/' + CACHE_V + '/drive');
+  const [dados, pastas] = await Promise.all([
+    dadosDosGCs(env, origem, raiz),
+    (async () => {
+      if (!forcar) { const hit = await cache.match(k); if (hit) return hit.json(); }
+      const v = await varrerDrive(env, raiz);
+      ctx.waitUntil(cache.put(k, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + LISTA_TTL } })));
+      return v;
+    })(),
+  ]);
+  return juntar(dados, pastas);
 }
 
 // ---------- rotas ----------
@@ -218,7 +232,7 @@ export async function rotaBanners(request, env, ctx) {
   try {
     if (url.pathname === '/api/banners') {
       const cat = await catalogo(env, ctx, url.origin, false);
-      return json(cat, 200, { 'Cache-Control': 'public, max-age=60' });
+      return json(cat, 200, { 'Cache-Control': 'no-store' });
     }
     const m = url.pathname.match(/^\/api\/banner\/([\w-]{10,})$/);
     if (!m) return json({ erro: 'rota' }, 404);

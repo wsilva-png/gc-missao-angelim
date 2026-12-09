@@ -4,7 +4,9 @@
  * Roda na conta Google dona da pasta "GC" e recebe os banners que o painel
  * (gc.missaoangelim.app/painel) manda. Faz o que a conta de serviço não pode:
  * criar a pasta do GC, renomear, mudar de supervisão e levar os banners
- * antigos para "GC's ARQUIVADOS". Nada é apagado.
+ * antigos para "GC's ARQUIVADOS". Também acompanha o painel: renomear ou trocar
+ * a supervisão de um GC move a pasta, e apagar um GC leva a pasta inteira para
+ * ARQUIVADOS. Nada é apagado de verdade.
  *
  * Como publicar (uma vez):
  *  1. script.google.com → Novo projeto → cole este arquivo inteiro.
@@ -13,6 +15,10 @@
  *  3. Implantar → Nova implantação → tipo "App da Web" →
  *     Executar como: Eu · Quem pode acessar: Qualquer pessoa → Implantar → autorizar.
  *  4. Copie a URL do app da Web (termina em /exec) para o segredo DRIVE_SCRIPT_URL na Cloudflare.
+ *
+ * Para ATUALIZAR o código depois (mantendo a mesma URL):
+ *  cole o arquivo novo → salvar → Implantar → Gerenciar implantações → lápis (editar) →
+ *  Versão: "Nova versão" → Implantar.
  */
 var RAIZ = '13zqFwjIBycsq4aaNnoVXeOOEHQcsdeC_'; // pasta "GC"
 var CORES = ['BLUE', 'GREEN', 'RED', 'YELLOW'];
@@ -26,6 +32,8 @@ function doPost(e) {
   try {
     trava.waitLock(30000);
     if (b.acao === 'subir') return saida(subir(b));
+    if (b.acao === 'sincronizar') return saida(sincronizar(b));
+    if (b.acao === 'arquivar') return saida(arquivar(b));
     return saida({ erro: 'ação desconhecida' });
   } catch (err) {
     return saida({ erro: String((err && err.message) || err) });
@@ -65,6 +73,42 @@ function subir(b) {
   var st = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(b.st), 'image/png', base + '-STORIES.png'));
   if (b.por) { feed.setDescription('Enviado pelo painel por ' + b.por); st.setDescription('Enviado pelo painel por ' + b.por); }
   return { ok: true, pasta: pasta.getId(), feed: feed.getId(), st: st.getId(), arquivados: arquivados };
+}
+
+// acha a pasta do GC: pelo id guardado no painel, senão pelo nome antigo/novo (em qualquer supervisão)
+function acharPasta(raiz, b) {
+  var pasta = null;
+  if (b.pasta) { try { pasta = DriveApp.getFolderById(b.pasta); if (pasta.isTrashed()) pasta = null; } catch (e) { pasta = null; } }
+  if (!pasta && b.nomeAntigo) pasta = acharPorNome(raiz, b.nomeAntigo);
+  if (!pasta && b.nome) pasta = acharPorNome(raiz, b.nome);
+  return pasta;
+}
+
+// salvar no painel: deixa a pasta com o nome e na supervisão certos (sem mexer nos banners)
+function sincronizar(b) {
+  if (CORES.indexOf(b.supervisao) < 0) throw new Error('supervisão inválida');
+  var nome = String(b.nome || '').trim();
+  if (nome.length < 2) throw new Error('nome do GC vazio');
+  var raiz = DriveApp.getFolderById(RAIZ);
+  var pasta = acharPasta(raiz, b);
+  if (!pasta) return { ok: true, pasta: null, mudou: false };
+  var mudou = false, titulo = 'GC ' + nome, sup = pastaSupervisao(raiz, b.supervisao);
+  if (pasta.getName() !== titulo) { pasta.setName(titulo); mudou = true; }
+  if (!dentroDe(pasta, sup)) { pasta.moveTo(sup); mudou = true; }
+  return { ok: true, pasta: pasta.getId(), mudou: mudou };
+}
+
+// apagar no painel: a pasta inteira vai para ARQUIVADOS ("GC X (arquivado dd-MM-aaaa)")
+function arquivar(b) {
+  var raiz = DriveApp.getFolderById(RAIZ);
+  var pasta = acharPasta(raiz, b);
+  if (!pasta) return { ok: true, arquivou: false };
+  var arq = pastaArquivados(raiz);
+  if (dentroDe(pasta, arq)) return { ok: true, arquivou: false };
+  var tag = Utilities.formatDate(new Date(), 'America/Fortaleza', 'dd-MM-yyyy');
+  pasta.setName(pasta.getName() + ' (arquivado ' + tag + ')');
+  pasta.moveTo(arq);
+  return { ok: true, arquivou: true, pasta: pasta.getId() };
 }
 
 function pastaSupervisao(raiz, cor) {

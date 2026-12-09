@@ -207,8 +207,18 @@ $('dlF').addEventListener('click', e => { e.preventDefault(); baixar($('cvF'), '
 $('dlS').addEventListener('click', e => { e.preventDefault(); baixar($('cvS'), 'STORIES', lerForm()); });
 
 function msgF(t, tipo) { $('fMsg').innerHTML = t ? '<div class="msg ' + (tipo || '') + '">' + t + '</div>' : ''; }
+async function drive(acao, id, extra) {
+  const { data: s } = await sb.auth.getSession();
+  const res = await fetch('/api/painel/drive', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.session.access_token },
+    body: JSON.stringify(Object.assign({ acao, id }, extra || {}))
+  });
+  const d = await res.json().catch(() => ({}));
+  return res.ok ? d : Object.assign({ falhou: true, status: res.status }, d);
+}
 async function salvar() {
   const a = lerForm();
+  const antes = a.id ? st.gcs.find(g => g.id === a.id) : null;
   if (a.nome.length < 2) { msgF('Digite o nome do GC.', 'err'); $('fNome').focus(); return null; }
   const row = { nome: a.nome, supervisao: a.supervisao, dia: a.dia, horario: a.horario, bairro: a.bairro || null, local: a.local || null, lider: a.lider || null, telefone: a.telefone || null, extra: a.extra || null, ativo: a.ativo };
   const r = a.id ? await sb.from('gc_grupos').update(row).eq('id', a.id).select().single() : await sb.from('gc_grupos').insert(row).select().single();
@@ -221,13 +231,20 @@ async function salvar() {
   st.gcs.sort((x, y) => x.nome.localeCompare(y.nome, 'pt'));
   $('edT').textContent = 'GC ' + r.data.nome; $('fApagar').hidden = st.eu.papel !== 'admin';
   render();
+  // mudou nome ou supervisão: a pasta no Drive acompanha
+  if (antes && (antes.nome !== r.data.nome || antes.supervisao !== r.data.supervisao)) {
+    const d = await drive('sincronizar', r.data.id, { nomeAntigo: antes.nome });
+    if (d.falhou) r.data._avisoDrive = 'Salvo, mas a pasta no Drive não foi renomeada/movida: ' + (d.mensagem || d.status);
+    else if (d.pasta) { r.data.pasta_drive = d.pasta; st.atual.pasta_drive = d.pasta; }
+  }
   return r.data;
 }
 const png = cv => cv.toDataURL('image/png').split(',')[1];
 $('fSalvar').addEventListener('click', async () => {
   $('fSalvar').disabled = true; msgF('Salvando…');
   const ok = await salvar(); $('fSalvar').disabled = false;
-  if (ok) { msgF('Salvo. Os banners do Drive não mudaram: use "Salvar e subir banners" para trocar.', 'ok'); toast('GC salvo'); }
+  if (ok && ok._avisoDrive) msgF(esc(ok._avisoDrive), 'err');
+  else if (ok) { msgF('Salvo. A busca de banners já mostra os dados novos. Os banners em si só mudam com "Salvar e subir banners".', 'ok'); toast('GC salvo'); }
 });
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -255,10 +272,13 @@ $('f').addEventListener('submit', async e => {
 function confirmar(t) { return window.confirm ? window.confirm(t) : true; }
 $('fApagar').addEventListener('click', async () => {
   const a = st.atual; if (!a.id) return;
-  if (!confirmar('Apagar o GC ' + a.nome + ' do painel? Os banners no Drive continuam lá. Para só esconder da busca, desmarque "GC ativo".')) return;
+  if (!confirmar('Apagar o GC ' + a.nome + '? A pasta dele no Drive vai para ARQUIVADOS (nada se perde). Para só esconder da busca, desmarque "GC ativo".')) return;
+  msgF('Arquivando a pasta no Drive…');
+  const d = await drive('arquivar', a.id);
+  if (d.falhou && !confirmar('O Drive não arquivou a pasta (' + (d.mensagem || d.status) + '). Apagar do painel mesmo assim?')) { msgF(''); return; }
   const { error } = await sb.from('gc_grupos').delete().eq('id', a.id);
   if (error) { msgF('Não deu para apagar: ' + esc(error.message), 'err'); return; }
-  st.gcs = st.gcs.filter(g => g.id !== a.id); fechar(); render(); toast('GC apagado');
+  st.gcs = st.gcs.filter(g => g.id !== a.id); fechar(); render(); toast(d.arquivou ? 'GC apagado e pasta arquivada' : 'GC apagado');
 });
 
 // =================== equipe (admin) ===================
