@@ -210,7 +210,7 @@ const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] 
 const fmtKm = d => d < 1 ? Math.round(d * 10) * 100 + ' m' : d.toFixed(1).replace('.', ',') + ' km';
 
 let gcs = [];
-const map = L.map('map', { scrollWheelZoom: false, zoomControl: true }).setView([-2.912, -41.75], 13);
+const map = L.map('map', { scrollWheelZoom: matchMedia('(min-width:1000px)').matches, wheelPxPerZoomLevel: 90, zoomSnap: 0.5, zoomControl: true }).setView([-2.912, -41.75], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '&copy; OpenStreetMap' }).addTo(map);
 const camada = L.layerGroup().addTo(map);
 addEventListener('resize', () => map.invalidateSize());
