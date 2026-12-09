@@ -180,7 +180,7 @@ fetch('/api/banners').then(r => r.json()).then(d => {
   const porB = {};
   gcs = (d.gcs || []).filter(g => norm(g.bairro) !== 'googlemeet').map(g => {
     const b = BAIRRO[norm(g.bairro)]; if (!b) return null;
-    const i = porB[norm(g.bairro)] = (porB[norm(g.bairro)] || 0) + 1, ang = i * 2.4, r = i > 1 ? 0.0028 : 0;
+    const kb = b.join(','), i = porB[kb] = (porB[kb] || 0) + 1, ang = i * 2.4, r = i > 1 ? 0.0028 : 0;
     return Object.assign({}, g, { pt: [b[0] + r * Math.sin(ang), b[1] + r * Math.cos(ang)] });
   }).filter(Boolean);
 });
