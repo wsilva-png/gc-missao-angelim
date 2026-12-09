@@ -110,7 +110,29 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
 .legend{position:absolute;left:10px;bottom:10px;z-index:500;display:flex;gap:6px;flex-wrap:wrap}
 .legend span{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9px;background:rgba(14,14,18,.85);font-size:12px;font-weight:600;color:var(--mut)}
 .legend i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.dot{width:16px;height:16px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.dot{width:30px;height:30px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.55);display:grid;place-items:center;transition:transform .2s var(--spring)}
+.dot svg{transform:rotate(45deg);width:15px;height:15px;color:#0b0b0e}
+.dot:hover{transform:rotate(-45deg) scale(1.15)}
+.dot.sel{transform:rotate(-45deg) scale(1.25);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 35%,transparent),0 3px 10px rgba(0,0,0,.55)}
+/* card do GC */
+.card{position:fixed;z-index:800;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100% - 20px));background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:cardIn .35s var(--spring) both}
+@keyframes cardIn{from{opacity:0;transform:translate(-50%,24px)}}
+.card .top{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:start}
+.card .thumb{width:104px;aspect-ratio:1;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--c) 16%,#1d1d22);display:grid;place-items:center;color:var(--c);font:600 26px var(--f)}
+.card .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.card .bd{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font-size:12px;font-weight:600}
+.card .bd i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.card h3{margin:8px 30px 0 0;font:500 26px/1.05 var(--f);letter-spacing:-.03em}
+.card .info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.card .info div{background:var(--s2);border-radius:12px;padding:8px 11px}
+.card .info small{display:block;color:var(--mut);font-size:12px}.card .info b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.card .info .w{grid-column:1/-1}
+.card .ac{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.card .wa{height:48px;border-radius:14px;background:#1fa855;color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.card .wa svg{width:20px;height:20px}
+.card .bn{height:48px;padding:0 16px;border-radius:14px;background:var(--fill);font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.card .xx{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
+@media (min-width:1000px){.card{left:auto;right:24px;bottom:auto;top:76px;transform:none;animation-name:cardInD}@keyframes cardInD{from{opacity:0;transform:translateX(24px)}}}
 .dot.dim{opacity:.35;border-color:rgba(255,255,255,.5)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#18181d;color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.4}.leaflet-popup-content b{font-size:16px}
@@ -169,7 +191,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
   <span class="wm" role="img" aria-label="Missão Angelim"></span>
   <h1 class="stack"><span>grupos de</span><span>crescimento</span></h1>
   <p class="kick">Missão Angelim · Parnaíba</p>
-  <p class="lead">Veja todos os GCs no mapa ou descubra os mais perto de você pelo CEP ou pela sua localização.</p>
+  <p class="lead">Veja todos os GCs no mapa ou descubra os mais perto de você pelo CEP, pelo endereço ou pela sua localização.</p>
 </header>
 <main class="panel">
   <div class="seg" role="tablist">
@@ -178,7 +200,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
     <button type="button" role="tab" aria-selected="true">Perto de mim</button>
   </div>
   <form class="cep" id="fCep">
-    <input id="cep" inputmode="numeric" maxlength="9" placeholder="Seu CEP" aria-label="CEP" autocomplete="postal-code">
+    <input id="cep" placeholder="CEP ou endereço" aria-label="CEP ou endereço" autocomplete="street-address" enterkeyhint="search">
     <button class="go press" type="submit">Buscar</button>
   </form>
   <button class="geo press" id="geo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>Usar minha localização</button>
@@ -187,9 +209,10 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
   <div class="near" id="near"></div>
   <div class="all" id="all"></div>
   <button class="clr" id="todos" type="button" hidden>Ver todos os GCs de novo</button>
-  <p class="note">Cada círculo mostra só a região do GC, nunca o endereço da casa. O endereço exato o líder passa pelo WhatsApp.</p>
+  <p class="note">O ponto mostra só a região do GC, nunca o endereço da casa. O endereço exato o líder passa pelo WhatsApp.</p>
 </main>
 </div>
+<div class="card" id="card" hidden></div>
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script>
 {
@@ -227,13 +250,13 @@ fetch('/api/banners').then(r => r.json()).then(d => {
 });
 const SUPN = { BLUE: 'Blue', GREEN: 'Green', RED: 'Red', YELLOW: 'Yellow' };
 $('legend').innerHTML = Object.keys(COR).map(k => '<span style="--c:' + COR[k] + '"><i></i>' + SUPN[k] + '</span>').join('');
+const CASA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 2.8 11h2.7v9h5v-5.5h3V20h5v-9h2.7z"/></svg>';
 const popup = g => '<b>GC ' + esc(g.nome) + '</b><small>' + esc([g.dia != null ? DIAS[g.dia] : '', hora(g.hora)].filter(Boolean).join(', ')) + (g.lider ? ' · ' + esc(g.lider) : '') + '</small><small>' + esc(g.bairro) + ' · Supervisão ' + SUPN[g.sup] + '</small>';
 const marcas = {};
 let filtro = null;
 function ponto(g, dim) {
-  L.circle(g.pt, { radius: 300, color: COR[g.sup], weight: 1, opacity: dim ? .25 : .6, fillColor: COR[g.sup], fillOpacity: dim ? .05 : .12, interactive: false }).addTo(camada);
-  marcas[g.nome] = L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="dot' + (dim ? ' dim' : '') + '" style="--c:' + COR[g.sup] + '"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), title: 'GC ' + g.nome })
-    .bindPopup(popup(g)).addTo(camada);
+  marcas[g.nome] = L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="dot' + (dim ? ' dim' : '') + '" data-dot="' + esc(g.nome) + '" style="--c:' + COR[g.sup] + '">' + CASA + '</div>', iconSize: [30, 30], iconAnchor: [15, 34] }), title: 'GC ' + g.nome })
+    .on('click', () => abrirCard(g)).addTo(camada);
 }
 function todos() {
   const lista = gcs.filter(g => !filtro || g.sup === filtro);
@@ -252,7 +275,7 @@ function todos() {
 $('all').addEventListener('click', e => {
   const f = e.target.closest('[data-f]'); if (f) { filtro = f.dataset.f || null; todos(); return; }
   const r = e.target.closest('[data-g]'); if (!r) return;
-  const g = gcs.find(x => x.nome === r.dataset.g); map.flyTo(g.pt, 15, { duration: .6 }); setTimeout(() => marcas[g.nome] && marcas[g.nome].openPopup(), 650);
+  const g = gcs.find(x => x.nome === r.dataset.g); map.flyTo(g.pt, 15, { duration: .6 }); abrirCard(g);
   document.querySelectorAll('.row').forEach(b => b.setAttribute('aria-current', b === r));
 });
 $('todos').addEventListener('click', todos);
@@ -266,7 +289,7 @@ function mostrar(eu, rotulo) {
   perto.forEach((g, i) => {
     L.circle(g.pt, { radius: 350, color: COR[g.sup], weight: 1.5, opacity: .8, fillColor: COR[g.sup], fillOpacity: .16, interactive: false }).addTo(camada);
     L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="pin" style="--c:' + COR[g.sup] + '"><i>' + (i + 1) + '</i></div>', iconSize: [32, 32], iconAnchor: [16, 38] }), zIndexOffset: 1000 })
-      .bindPopup(popup(g)).on('click', () => foco(i)).addTo(camada);
+      .on('click', () => { foco(i); abrirCard(g); }).addTo(camada);
   });
   map.fitBounds(L.latLngBounds([eu].concat(perto.map(g => g.pt))).pad(0.25));
   $('st').className = 'st'; $('st').innerHTML = esc(rotulo) + ' · os 3 GCs mais perto';
@@ -277,25 +300,55 @@ function mostrar(eu, rotulo) {
     + '</span></button>').join('');
   window._perto = perto;
 }
+const WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+function abrirCard(g) {
+  const c = $('card'), cor = COR[g.sup];
+  c.style.setProperty('--c', cor);
+  const ini = g.nome.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  c.innerHTML = '<button class="xx press" type="button" id="cardX" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+    + '<div class="top"><div class="thumb">' + (g.feed ? '<img src="/api/banner/' + esc(g.feed.id) + '" alt="Banner do GC ' + esc(g.nome) + '">' : esc(ini)) + '</div>'
+    + '<div><span class="bd"><i></i>Supervisão ' + SUPN[g.sup] + '</span><h3>GC ' + esc(g.nome) + '</h3></div></div>'
+    + '<div class="info"><div><small>Quando</small><b>' + esc([g.dia != null ? DIAS[g.dia] : '', hora(g.hora)].filter(Boolean).join(', ') || '—') + '</b></div>'
+    + '<div><small>Bairro</small><b>' + esc(g.bairro || '—') + '</b></div>'
+    + '<div class="w"><small>Líder</small><b>' + esc(g.lider || '—') + '</b></div></div>'
+    + '<div class="ac"><a class="wa press" href="#" id="cardWa">' + WA + 'Quero participar</a>'
+    + (g.feed ? '<a class="bn press" href="/api/banner/' + esc(g.feed.id) + '?dl=1">Banner</a>' : '') + '</div>';
+  c.hidden = false;
+  $('cardX').onclick = fecharCard;
+  $('cardWa').onclick = e => { e.preventDefault(); alert('No sistema de verdade: abre o WhatsApp com a mensagem pronta\n“Olá! Vi no site e quero participar do GC ' + g.nome + '.”'); };
+  document.querySelectorAll('.dot.sel').forEach(d => d.classList.remove('sel'));
+  const d = document.querySelector('.dot[data-dot="' + CSS.escape(g.nome) + '"]'); if (d) d.classList.add('sel');
+}
+function fecharCard() { $('card').hidden = true; document.querySelectorAll('.dot.sel').forEach(d => d.classList.remove('sel')); }
+map.on('click', fecharCard);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharCard(); });
 function foco(i) {
   const g = window._perto[i]; map.flyTo(g.pt, 15, { duration: .6 });
   document.querySelectorAll('.ng').forEach(b => b.setAttribute('aria-current', b.dataset.i == i));
 }
-$('near').addEventListener('click', e => { const b = e.target.closest('.ng'); if (b && !e.target.closest('a')) foco(+b.dataset.i); });
+$('near').addEventListener('click', e => { const b = e.target.closest('.ng'); if (b && !e.target.closest('a')) { foco(+b.dataset.i); abrirCard(window._perto[+b.dataset.i]); } });
 
-$('cep').addEventListener('input', e => { const v = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; });
+$('cep').addEventListener('input', e => { const t = e.target.value; if (/^[\d-]*$/.test(t)) { const v = t.replace(/\D/g, '').slice(0, 8); e.target.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; } });
 $('fCep').addEventListener('submit', async e => {
   e.preventDefault();
-  const cep = $('cep').value.replace(/\D/g, '');
-  if (cep.length !== 8) { $('st').className = 'st err'; $('st').textContent = 'Digite os 8 números do CEP.'; return; }
+  const txt = $('cep').value.trim(), cep = txt.replace(/\D/g, ''), soCep = /^[\d.\s-]+$/.test(txt);
+  if (!txt || (soCep && cep.length !== 8)) { $('st').className = 'st err'; $('st').textContent = 'Digite os 8 números do CEP ou o seu endereço.'; return; }
   $('st').className = 'st'; $('st').textContent = 'Procurando…';
   try {
+    const q = async p => { const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&' + new URLSearchParams(p)).then(r => r.json()); return r[0] ? [+r[0].lat, +r[0].lon] : null; };
+    if (!soCep) {
+      // endereço digitado: procura em Parnaíba (ou na cidade que a pessoa escreveu)
+      const temCidade = /parna[ií]ba|lu[ií]s correia|piripiri/i.test(txt);
+      const pt = await q({ q: txt + (temCidade ? '' : ', Parnaíba') + ', PI, Brasil' });
+      if (!pt) throw new Error('Não achei esse endereço. Tente com rua e bairro, ou use o CEP.');
+      mostrar(pt, 'Perto de ' + txt);
+      return;
+    }
     const end = await fetch('https://viacep.com.br/ws/' + cep + '/json/').then(r => r.json());
     if (end.erro) throw new Error('CEP não encontrado.');
-    const q = async p => { const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&' + new URLSearchParams(p)).then(r => r.json()); return r[0] ? [+r[0].lat, +r[0].lon] : null; };
     let pt = end.logradouro ? await q({ street: end.logradouro, city: end.localidade, state: end.uf, country: 'Brasil' }) : null;
     if (!pt && end.bairro) pt = BAIRRO[norm(end.bairro)] || await q({ q: end.bairro + ', ' + end.localidade + ', ' + end.uf });
-    if (!pt) throw new Error('Não achei esse CEP no mapa. Tente a localização.');
+    if (!pt) throw new Error('Não achei esse CEP no mapa. Tente o endereço ou a localização.');
     mostrar(pt, 'Perto de ' + [end.logradouro, end.bairro].filter(Boolean).join(', '));
   } catch (err) { $('st').className = 'st err'; $('st').textContent = err.message || 'Não deu para buscar agora.'; }
 });
