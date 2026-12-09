@@ -1,6 +1,7 @@
 {
   // Cloudflare Workers com arquivos estáticos: publica a pasta ./public.
-  // src/worker.js só ajusta o título e a prévia de link (WhatsApp) para cada campus.
+  // src/worker.js ajusta o título e a prévia de link (WhatsApp) e responde /api/* (banners lidos do Google Drive).
+  // Segredo: GOOGLE_SA_KEY (JSON da conta de serviço do Google). Ver README, seção Banners.
   "name": "gc-missao-angelim",
   "compatibility_date": "2026-09-01",
   "main": "src/worker.js",
@@ -8,7 +9,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/", "/index.html", "/parnaiba", "/piripiri"]
+    "run_worker_first": ["/", "/index.html", "/api/*"]
   },
   "routes": [
     { "pattern": "gc.missaoangelim.app", "custom_domain": true }

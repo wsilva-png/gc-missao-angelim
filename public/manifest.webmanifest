@@ -1,7 +1,7 @@
 {
-  "name": "GCs · Missão Angelim",
+  "name": "Banners dos GCs · Missão Angelim",
   "short_name": "GCs",
-  "description": "Encontre o Grupo de Crescimento da Missão Angelim mais perto de você.",
+  "description": "Encontre o seu GC e baixe os banners de divulgação.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#060608",
