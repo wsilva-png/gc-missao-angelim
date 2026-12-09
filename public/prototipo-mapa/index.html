@@ -107,6 +107,16 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
 .leaflet-bar a{background:#18181d!important;color:var(--fg)!important;border-color:var(--line)!important}.leaflet-bar{border:0!important}
 .veil{position:absolute;inset:0;z-index:500;display:grid;place-items:center;background:rgba(6,6,8,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);text-align:center;padding:20px;color:var(--mut);font-size:15px}
 .veil b{display:block;color:var(--fg);font-size:17px;margin-bottom:4px}
+.legend{position:absolute;left:10px;bottom:10px;z-index:500;display:flex;gap:6px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9px;background:rgba(14,14,18,.85);font-size:12px;font-weight:600;color:var(--mut)}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.dot.dim{opacity:.35;border-color:rgba(255,255,255,.5)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#18181d;color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.4}.leaflet-popup-content b{font-size:16px}
+.leaflet-popup-content small{color:var(--mut);display:block}
+.leaflet-container a.leaflet-popup-close-button{color:var(--mut)}
+.clr{display:block;margin:10px auto 0;font-size:14px;font-weight:600;color:var(--tint)}
 .pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.5);display:grid;place-items:center}
 .pin i{transform:rotate(45deg);font:600 13px var(--f);color:#0a0a0c;font-style:normal}
 .me{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--tint);box-shadow:0 0 0 7px rgba(77,134,255,.3)}
@@ -132,7 +142,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
   <span class="wm" role="img" aria-label="Missão Angelim"></span>
   <h1 class="stack"><span>grupos de</span><span>crescimento</span></h1>
   <p class="kick">Missão Angelim · Parnaíba</p>
-  <p class="lead">Encontre um GC perto da sua casa: digite o CEP ou use a sua localização.</p>
+  <p class="lead">Veja todos os GCs no mapa ou descubra os mais perto de você pelo CEP ou pela sua localização.</p>
 </header>
 <main class="panel">
   <div class="seg" role="tablist">
@@ -146,9 +156,10 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
   </form>
   <button class="geo press" id="geo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>Usar minha localização</button>
   <p class="st" id="st" aria-live="polite"></p>
-  <div class="mapbox"><div id="map"></div><div class="veil" id="veil"><div><b>Onde você mora?</b>Os 3 GCs mais perto aparecem aqui.</div></div></div>
+  <div class="mapbox"><div id="map"></div><div class="legend" id="legend"></div></div>
   <div class="near" id="near"></div>
-  <p class="note">O círculo mostra só a região do GC, nunca o endereço da casa. O endereço exato o líder passa pelo WhatsApp.</p>
+  <button class="clr" id="todos" type="button" hidden>Ver todos os GCs de novo</button>
+  <p class="note">Cada círculo mostra só a região do GC, nunca o endereço da casa. O endereço exato o líder passa pelo WhatsApp.</p>
 </main>
 </div>
 <script src="/vendor/leaflet/leaflet.js"></script>
@@ -183,19 +194,37 @@ fetch('/api/banners').then(r => r.json()).then(d => {
     const kb = b.join(','), i = porB[kb] = (porB[kb] || 0) + 1, ang = i * 2.4, r = i > 1 ? 0.0028 : 0;
     return Object.assign({}, g, { pt: [b[0] + r * Math.sin(ang), b[1] + r * Math.cos(ang)] });
   }).filter(Boolean);
+  todos();
 });
+const SUPN = { BLUE: 'Blue', GREEN: 'Green', RED: 'Red', YELLOW: 'Yellow' };
+$('legend').innerHTML = Object.keys(COR).map(k => '<span style="--c:' + COR[k] + '"><i></i>' + SUPN[k] + '</span>').join('');
+const popup = g => '<b>GC ' + esc(g.nome) + '</b><small>' + esc([g.dia != null ? DIAS[g.dia] : '', hora(g.hora)].filter(Boolean).join(', ')) + (g.lider ? ' · ' + esc(g.lider) : '') + '</small><small>' + esc(g.bairro) + ' · Supervisão ' + SUPN[g.sup] + '</small>';
+function ponto(g, dim) {
+  L.circle(g.pt, { radius: 300, color: COR[g.sup], weight: 1, opacity: dim ? .25 : .6, fillColor: COR[g.sup], fillOpacity: dim ? .05 : .12, interactive: false }).addTo(camada);
+  L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="dot' + (dim ? ' dim' : '') + '" style="--c:' + COR[g.sup] + '"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), title: 'GC ' + g.nome })
+    .bindPopup(popup(g)).addTo(camada);
+}
+function todos() {
+  camada.clearLayers(); gcs.forEach(g => ponto(g, false));
+  map.fitBounds(L.latLngBounds(gcs.map(g => g.pt)).pad(0.08));
+  $('near').innerHTML = ''; $('todos').hidden = true; $('st').className = 'st';
+  $('st').textContent = gcs.length + ' GCs em Parnaíba e Luís Correia · toque num ponto para ver o GC';
+}
+$('todos').addEventListener('click', todos);
 
 function mostrar(eu, rotulo) {
-  $('veil').hidden = true; camada.clearLayers();
+  camada.clearLayers();
   const perto = gcs.map(g => Object.assign({ d: km(eu, g.pt) }, g)).sort((a, b) => a.d - b.d).slice(0, 3);
+  gcs.filter(g => !perto.some(p => p.nome === g.nome)).forEach(g => ponto(g, true));
+  $('todos').hidden = false;
   L.marker(eu, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(camada);
   perto.forEach((g, i) => {
     L.circle(g.pt, { radius: 350, color: COR[g.sup], weight: 1.5, opacity: .8, fillColor: COR[g.sup], fillOpacity: .16, interactive: false }).addTo(camada);
-    L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="pin" style="--c:' + COR[g.sup] + '"><i>' + (i + 1) + '</i></div>', iconSize: [32, 32], iconAnchor: [16, 38] }) })
-      .on('click', () => foco(i)).addTo(camada);
+    L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="pin" style="--c:' + COR[g.sup] + '"><i>' + (i + 1) + '</i></div>', iconSize: [32, 32], iconAnchor: [16, 38] }), zIndexOffset: 1000 })
+      .bindPopup(popup(g)).on('click', () => foco(i)).addTo(camada);
   });
   map.fitBounds(L.latLngBounds([eu].concat(perto.map(g => g.pt))).pad(0.25));
-  $('st').innerHTML = esc(rotulo);
+  $('st').className = 'st'; $('st').innerHTML = esc(rotulo) + ' · os 3 GCs mais perto';
   $('near').innerHTML = perto.map((g, i) => '<button class="ng press" type="button" data-i="' + i + '" style="--c:' + COR[g.sup] + '"><span class="n">' + (i + 1) + '</span><span>'
     + '<b>GC ' + esc(g.nome) + '</b><span class="l1">' + esc([g.dia != null ? DIAS[g.dia] : '', hora(g.hora)].filter(Boolean).join(', ')) + (g.lider ? ' · ' + esc(g.lider) : '') + '</span>'
     + '<span class="l2"><span class="t km">' + fmtKm(g.d) + '</span><span class="t">' + esc(g.bairro) + '</span></span>'
