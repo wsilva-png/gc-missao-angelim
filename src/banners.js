@@ -13,7 +13,7 @@ const DRIVE = 'https://www.googleapis.com/drive/v3';
 const PASTA = "mimeType = 'application/vnd.google-apps.folder'";
 const LISTA_TTL = 600;       // a lista fica 10 min em cache
 const IMG_TTL = 86400;       // a imagem fica 1 dia em cache (a chave muda quando o arquivo muda)
-const CACHE_V = 'v2';
+const CACHE_V = 'v3';
 
 let tokenMem = null;
 
@@ -81,6 +81,10 @@ async function filhos(env, ids, filtro) {
 // ---------- montar a lista ----------
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const rom = (s) => norm(s).replace(/(\d)$/, (d) => ({ 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv' }[d] || d));
+// chave que ignora acento, ordem das palavras e o "I" final ("Reis Veloso Kids II" = "Reis Veloso II Kids"; "Planalto" = "Planalto I")
+const chave = (s) => String(s || '').replace(/^\s*GC\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\b([1-4])\b/g, (d) => ({ 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv' }[d])).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+const semI = (k) => k.split(' ').filter((w) => w !== 'i').join(' ');
 
 // ---------- dados dos GCs: planilha "Dados dos GCs (site)" dentro da pasta GC ----------
 // Colunas: GC | Supervisão | Líder | Dia | Horário | Bairro. Sem a planilha, usa public/data/gcs-info.json.
@@ -149,20 +153,22 @@ async function montar(env, origem) {
       return a ? { id: a.id, nome: a.name, tam: +a.size || 0, mod: a.modifiedTime } : null;
     };
     const nomePasta = p.name.replace(/^\s*GC\s+/i, '').trim();
-    const n = rom(nomePasta);
-    const i = info.gcs.find((x) => rom(x.nome) === n) || info.gcs.find((x) => x.pasta === p.id) || {};
+    const kp = chave(nomePasta);
+    const i = info.gcs.find((x) => chave(x.nome) === kp) || info.gcs.find((x) => semI(chave(x.nome)) === semI(kp))
+      || info.gcs.find((x) => norm(x.nome) === norm(nomePasta))
+      || info.gcs.find((x) => x.pasta && x.pasta === p.id) || {};
     const g = {
       nome: i.nome || nomePasta, sup: supDe[(p.parents || [])[0]] || i.sup || '', dia: i.dia ?? null, hora: i.hora || '',
       bairro: i.bairro || '', lider: i.lider || '', feed: pega(/FEED/), st: pega(/STOR|\bST\b|-ST\./),
     };
     const novo = [g.feed, g.st].filter(Boolean).map((f) => f.mod).sort().pop() || '';
-    const k = norm(g.nome);
+    const k = semI(chave(g.nome));
     // pasta repetida com o mesmo nome: fica a de banner mais novo
     if (!porNome[k] || novo > porNome[k]._novo) porNome[k] = Object.assign(g, { _novo: novo });
   }
   // GC da lista que ainda não tem pasta no Drive: aparece sem banner
   for (const i of info.gcs) {
-    const k = norm(i.nome);
+    const k = semI(chave(i.nome));
     if (!porNome[k]) porNome[k] = { nome: i.nome, sup: i.sup, dia: i.dia ?? null, hora: i.hora || '', bairro: i.bairro || '', lider: i.lider || '', feed: null, st: null };
   }
   const gcs = Object.values(porNome).map(({ _novo, ...g }) => g).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
