@@ -85,8 +85,18 @@ const rom = (s) => norm(s).replace(/(\d)$/, (d) => ({ 1: 'i', 2: 'ii', 3: 'iii',
 async function montar(env, origem) {
   const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
   const raiz = env.GC_PASTA_RAIZ || info.raiz;
-  const sups = (await listar(env, `'${raiz}' in parents and ${PASTA}`)).filter((p) => /SUPERVIS/i.test(p.name));
-  if (!sups.length) throw new Erro('google', 'A conta de serviço não encontrou as pastas de supervisão. A pasta "GC" foi compartilhada com ela?');
+  const naRaiz = await listar(env, `'${raiz}' in parents and ${PASTA}`);
+  const sups = naRaiz.filter((p) => /SUPERVIS/i.test(p.name));
+  if (!sups.length) {
+    // diagnóstico: o robô consegue abrir a pasta GC? o que ele vê dentro dela?
+    const tk = await tokenGoogle(env);
+    const r = await fetch((env.DRIVE_API || DRIVE) + '/files/' + raiz + '?fields=id,name&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + tk } });
+    const pasta = await r.json().catch(() => ({}));
+    const quem = (() => { try { return JSON.parse(env.GOOGLE_SA_KEY).client_email; } catch (e) { return '?'; } })();
+    throw new Erro('google', 'A conta de serviço não encontrou as pastas de supervisão. Robô: ' + quem
+      + ' · abre a pasta GC: ' + (r.ok ? 'sim (' + pasta.name + ')' : 'não (' + r.status + ')')
+      + ' · pastas que ele vê dentro dela: ' + (naRaiz.map((p) => p.name).join(', ') || 'nenhuma'));
+  }
   const supDe = Object.fromEntries(sups.map((s) => [s.id, s.name.trim().split(/\s+/).pop().toUpperCase()]));
   const pastas = await filhos(env, sups.map((s) => s.id), PASTA);
   const imgs = await filhos(env, pastas.map((p) => p.id), "mimeType contains 'image/'");
