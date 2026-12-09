@@ -132,7 +132,11 @@ async function catalogo(env, ctx, origem, forcar) {
 export async function rotaBanners(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ erro: 'método' }, 405);
-  if (!env.GOOGLE_SA_KEY) return json({ erro: 'config', mensagem: 'Falta configurar a conta de serviço do Google (segredo GOOGLE_SA_KEY).' }, 503);
+  if (!env.GOOGLE_SA_KEY) {
+    // mostra só os NOMES das variáveis que o site enxerga (nunca os valores), para achar o problema
+    const nomes = Object.keys(env).filter((k) => k !== 'ASSETS');
+    return json({ erro: 'config', mensagem: 'Falta configurar a conta de serviço do Google (segredo GOOGLE_SA_KEY).', variaveis_que_o_site_ve: nomes, tem_a_chave_com_valor_vazio: 'GOOGLE_SA_KEY' in env }, 503);
+  }
   try {
     if (url.pathname === '/api/banners') {
       const cat = await catalogo(env, ctx, url.origin, false);
