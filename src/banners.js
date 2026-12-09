@@ -102,6 +102,20 @@ function csv(txt) {
   if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
   return linhas;
 }
+// ---------- dados dos GCs: banco do painel (Supabase) ----------
+async function dadosDoBanco(env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+  const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/gc_publico', {
+    method: 'POST', headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  if (!r.ok) return null;
+  const rows = await r.json();
+  return rows.map((g) => ({ nome: g.nome, sup: g.supervisao, dia: g.dia, hora: g.horario || '', bairro: g.bairro || '', lider: g.lider || '', pasta: g.pasta_drive || null }));
+}
+export async function limparCache(origem) {
+  await caches.default.delete(new Request(origem + '/__cache/' + CACHE_V + '/catalogo'));
+}
+
 async function dadosDaPlanilha(env, raiz) {
   const pl = (await listar(env, `'${raiz}' in parents and mimeType = 'application/vnd.google-apps.spreadsheet' and name contains 'Dados dos GCs'`))[0];
   if (!pl) return null;
@@ -126,7 +140,10 @@ async function dadosDaPlanilha(env, raiz) {
 async function montar(env, origem) {
   const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
   const raiz = env.GC_PASTA_RAIZ || info.raiz;
-  try { const pl = await dadosDaPlanilha(env, raiz); if (pl && pl.length) info.gcs = pl; } catch (e) { console.error('planilha', e); }
+  let doBanco = null;
+  try { doBanco = await dadosDoBanco(env); } catch (e) { console.error('supabase', e); }
+  if (doBanco && doBanco.length) info.gcs = doBanco;
+  else { try { const pl = await dadosDaPlanilha(env, raiz); if (pl && pl.length) info.gcs = pl; } catch (e) { console.error('planilha', e); } }
   const naRaiz = await listar(env, `'${raiz}' in parents and ${PASTA}`);
   // pastas das supervisões: "GC's BLUE", "GC's SUPERVISÃO BLUE"... (o ARQUIVADOS fica de fora)
   const CORES = ['BLUE', 'GREEN', 'RED', 'YELLOW'];
@@ -165,6 +182,11 @@ async function montar(env, origem) {
     const k = semI(chave(g.nome));
     // pasta repetida com o mesmo nome: fica a de banner mais novo
     if (!porNome[k] || novo > porNome[k]._novo) porNome[k] = Object.assign(g, { _novo: novo });
+  }
+  // com o banco do painel: só aparecem os GCs ativos de lá (pasta sem cadastro fica de fora)
+  if (doBanco && doBanco.length) {
+    const ativos = new Set(info.gcs.map((i) => semI(chave(i.nome))));
+    for (const k of Object.keys(porNome)) if (!ativos.has(k)) delete porNome[k];
   }
   // GC da lista que ainda não tem pasta no Drive: aparece sem banner
   for (const i of info.gcs) {

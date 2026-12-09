@@ -35,6 +35,9 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
 .wrap{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;position:relative;overflow:hidden}
 .glow{position:absolute;inset:-30% -40% auto;height:900px;background:radial-gradient(34% 34% at 70% 38%,rgba(70,130,255,.7),transparent 70%),radial-gradient(30% 30% at 40% 62%,rgba(24,70,230,.55),transparent 70%),radial-gradient(22% 22% at 78% 24%,rgba(190,215,255,.45),transparent 70%);filter:blur(42px);animation:drift 12s ease-in-out infinite alternate;pointer-events:none;z-index:0}
 @keyframes drift{to{transform:translate(-4%,3%) scale(1.06)}}
+.entrar{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top,0px));right:max(4vw,14px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:var(--fg)}
+.entrar svg{width:20px;height:20px}
+.entrar:hover{background:rgba(255,255,255,.14)}
 .hero{position:relative;z-index:1;padding:calc(56px + env(safe-area-inset-top,0px)) max(5vw,16px) 8px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .wm{display:block;width:132px;height:24px;background:#fff;-webkit-mask:url(/logo.png) left center/contain no-repeat;mask:url(/logo.png) left center/contain no-repeat;margin-bottom:30px;-webkit-mask-position:center;mask-position:center}
 .stack{margin:0;font:500 clamp(50px,15.5vw,132px)/.86 var(--f);letter-spacing:-.06em;text-transform:lowercase}
@@ -46,6 +49,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:poi
 </style>
 <div class="wrap">
 <div class="glow" aria-hidden="true"></div>
+<a class="entrar press" href="/painel/" aria-label="Entrar no painel dos GCs" title="Painel dos GCs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
 <header class="hero">
   <span class="wm" role="img" aria-label="Missão Angelim"></span>
   <h1 class="stack"><span>grupos de</span><span>crescimento</span></h1>

@@ -1,7 +1,7 @@
 {
   // Cloudflare Workers com arquivos estáticos: publica a pasta ./public.
   // src/worker.js ajusta o título e a prévia de link (WhatsApp) e responde /api/* (banners lidos do Google Drive).
-  // Segredo: GOOGLE_SA_KEY (JSON da conta de serviço do Google). Ver README, seção Banners.
+  // Segredos: GOOGLE_SA_KEY (leitura do Drive), DRIVE_SCRIPT_URL e DRIVE_SCRIPT_SEGREDO (painel grava no Drive). Ver README.
   "name": "gc-missao-angelim",
   "compatibility_date": "2026-09-01",
   "main": "src/worker.js",
@@ -10,6 +10,11 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/", "/index.html", "/api/*"]
+  },
+  // Supabase do painel (projeto "Angelim Escala"): URL e chave publishable são públicas.
+  "vars": {
+    "SUPABASE_URL": "https://elrzonszsrvhsvxffwen.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_qzVi8xeJPK6fDLOyoXDGzA_S1OQQsdo"
   },
   "routes": [
     { "pattern": "gc.missaoangelim.app", "custom_domain": true }

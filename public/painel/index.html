@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Painel dos GCs · Missão Angelim</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060608">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<style>
+/* Painel dos GCs: mesmo visual da escala (noite, azul Missão Angelim), login igual ao da escala. */
+@font-face{font-family:"NHaas";src:url(/fonts/nhaas-display-light.woff) format("woff");font-weight:100 399;font-display:swap}
+@font-face{font-family:"NHaas";src:url(/fonts/nhaas-text-medium.woff) format("woff");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-400.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-500.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-700.woff2) format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-800.woff2) format("woff2");font-weight:800;font-display:block}
+:root{--bg:#060608;--s1:#111115;--s2:#18181d;--s3:#202027;--fill:rgba(255,255,255,.07);--line:rgba(255,255,255,.09);--fg:#f5f6f8;--mut:rgba(230,232,245,.58);--tint:#4d86ff;
+--grad:linear-gradient(90deg,#1f55ff 0%,#4f86ff 55%,#93b6ff 100%);--sup-blue:#5b9dff;--sup-red:#ff6b62;--sup-yellow:#f5c84b;--sup-green:#46d68c;--ok:#3ddc84;--warn:#ffa53a;--err:#ff6b62;
+--f:"NHaas","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--spring:cubic-bezier(.32,.72,0,1);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font:16px/1.45 var(--f);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer;background:none;border:0;padding:0}a{color:var(--tint);text-decoration:none}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:10px}
+.press{transition:transform .2s var(--spring),opacity .2s}.press:active{transform:scale(.97);opacity:.85}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.btn{height:48px;border-radius:14px;background:var(--grad);color:#fff;font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn2{height:44px;border-radius:13px;background:var(--fill);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
+.btn2 svg,.btn svg{width:18px;height:18px}
+.link{color:var(--tint);font-weight:600;font-size:15px}
+.field{display:grid;gap:6px}.field label{font-size:13px;color:var(--mut);font-weight:500}
+.field input,.field select{height:48px;border-radius:13px;border:1px solid var(--line);background:var(--s2);padding:0 14px;font-size:16px;outline:none;width:100%}
+.field input:focus,.field select:focus{border-color:var(--tint)}
+.msg{padding:11px 13px;border-radius:12px;font-size:14px;background:rgba(77,134,255,.14);color:#b9cfff}
+.msg.err{background:rgba(255,107,98,.12);color:#ff9d97}.msg.ok{background:rgba(61,220,132,.12);color:var(--ok)}.msg.warn{background:rgba(255,165,58,.12);color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--s3);border:1px solid var(--line);padding:11px 16px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
+</style>
+</head>
+<body>
+
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:calc(40px + env(safe-area-inset-top,0px)) 16px 40px;position:relative;overflow:hidden}
+.glow{position:absolute;inset:-35% -40% auto;height:900px;background:radial-gradient(34% 34% at 70% 38%,rgba(70,130,255,.7),transparent 70%),radial-gradient(30% 30% at 40% 62%,rgba(24,70,230,.55),transparent 70%);filter:blur(42px);pointer-events:none}
+.lg{position:relative;width:100%;max-width:400px;display:grid;gap:14px}
+.wm{display:block;width:132px;height:24px;background:#fff;-webkit-mask:url(/logo.png) left center/contain no-repeat;mask:url(/logo.png) left center/contain no-repeat;margin-bottom:18px}
+.lg h1{margin:0 0 8px;font:500 64px/.88 var(--f);letter-spacing:-.06em;text-transform:lowercase}
+.lg h1 span{display:block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
+.lg p{margin:0;color:var(--mut);font-weight:300}
+.lg .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.code{letter-spacing:.3em;text-align:center;font-size:22px!important}
+</style>
+<main class="login" id="login" hidden>
+  <div class="glow" aria-hidden="true"></div>
+  <form class="lg" id="lgForm" novalidate>
+    <span class="wm" role="img" aria-label="Missão Angelim"></span>
+    <h1>painel<span>dos gcs</span></h1>
+    <div id="lgBody"></div>
+    <a class="link" href="/" style="font-weight:500;color:var(--mut);font-size:14px">← Voltar para a busca de banners</a>
+  </form>
+</main>
+
+<style>
+.app{min-height:100vh}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) max(4vw,16px) 10px;background:rgba(8,8,10,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.top .wm{width:96px;height:18px;margin:0}
+.top b{font-weight:600}.top .sp{flex:1}
+.who{font-size:13px;color:var(--mut);text-align:right;line-height:1.2}
+.tabs{display:flex;gap:6px;padding:12px max(4vw,16px) 0;max-width:1240px;margin:0 auto}
+.tabs button{height:38px;padding:0 14px;border-radius:12px;font-weight:600;font-size:15px;color:var(--mut)}
+.tabs button[aria-selected="true"]{background:var(--fill);color:var(--fg)}
+.wrap{max-width:1240px;margin:0 auto;padding:14px max(4vw,16px) 60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.srch{flex:1 1 220px;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--s1);padding:0 14px;font-size:16px;outline:none}
+.srch:focus{border-color:var(--tint)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:36px;padding:0 12px;border-radius:18px;background:var(--fill);border:1px solid var(--line);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:7px;color:var(--mut)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent);color:var(--fg)}
+.sec{display:flex;align-items:center;gap:8px;margin:18px 2px 8px;font-size:13px;font-weight:600;color:var(--mut)}
+.sec i{width:9px;height:9px;border-radius:50%;background:var(--c)}.sec span{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--s1);border:1px solid var(--line);text-align:left;width:100%}
+.gc:hover{border-color:rgba(255,255,255,.18)}
+.gc .tag{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:600;font-size:13px}
+.gc b{display:block;font-weight:600;line-height:1.2}.gc small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.gc .st{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px}
+.st.miss{background:rgba(255,165,58,.14);color:var(--warn)}.st.off{background:var(--fill);color:var(--mut)}
+.gc.off{opacity:.55}
+</style>
+<div class="app" id="app" hidden>
+  <header class="top">
+    <span class="wm" role="img" aria-label="Missão Angelim"></span><b>Painel dos GCs</b>
+    <span class="sp"></span>
+    <span class="who" id="who"></span>
+    <button class="btn2 press" type="button" id="sair">Sair</button>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" id="tGcs" aria-selected="true">GCs</button>
+    <button type="button" role="tab" id="tEq" aria-selected="false" hidden>Equipe</button>
+  </nav>
+  <section class="wrap" id="vGcs">
+    <div class="bar">
+      <input class="srch" id="q" type="search" placeholder="Buscar GC, líder ou bairro" autocomplete="off">
+      <button class="btn press" type="button" id="novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo GC</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="lista"></div>
+  </section>
+  <section class="wrap" id="vEq" hidden></section>
+</div>
+
+<style>
+.ed-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-end}
+.ed{width:100%;max-width:1100px;max-height:96vh;overflow:auto;background:var(--s1);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));animation:rise .4s var(--spring) both}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.ed-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ed-h h2{margin:0;font:500 30px/1.05 var(--f);letter-spacing:-.03em;flex:1}
+.x{width:42px;height:42px;border-radius:50%;background:var(--fill);display:grid;place-items:center;flex:none}
+.ed-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px}
+.form{display:grid;gap:12px;align-content:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sups{display:flex;gap:6px;flex-wrap:wrap}
+.sups button{height:40px;padding:0 12px;border-radius:12px;background:var(--fill);border:1px solid var(--line);display:inline-flex;align-items:center;gap:7px;font-weight:500;color:var(--mut)}
+.sups button i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.sups button[aria-pressed="true"]{border-color:var(--c);color:var(--fg);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.sups button[disabled]{opacity:.4;cursor:default}
+.tog{display:flex;align-items:center;gap:10px;font-size:15px}
+.tog input{width:22px;height:22px;accent-color:var(--tint)}
+.prev{display:grid;grid-template-columns:1.3fr .73fr;gap:10px;align-items:start;position:sticky;top:0}
+.prev canvas{width:100%;height:auto;border-radius:10px;display:block;background:#222}
+.prev figure{margin:0;display:grid;gap:8px}
+.prev figcaption{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.prev figcaption a{font-weight:600;font-size:13px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.acts .btn{flex:1 1 200px}
+.meta{font-size:12.5px;color:var(--mut)}
+@media (min-width:760px){.ed-bg{align-items:center}.ed{border-radius:24px}}
+@media (max-width:760px){.ed-g{grid-template-columns:1fr}.prev{position:static;order:-1}}
+</style>
+<div class="ed-bg" id="edBg" hidden>
+  <div class="ed" role="dialog" aria-modal="true" aria-labelledby="edT">
+    <div class="ed-h"><h2 id="edT">Novo GC</h2><button class="x press" type="button" id="fechar" aria-label="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="ed-g">
+      <form class="form" id="f" novalidate>
+        <div class="field"><label for="fNome">Nome do GC (sem "GC")</label><input id="fNome" required maxlength="60" placeholder="Ex.: São Benedito IV"></div>
+        <div class="field"><label>Supervisão</label><div class="sups" id="fSup"></div></div>
+        <div class="two">
+          <div class="field"><label for="fDia">Dia</label><select id="fDia"></select></div>
+          <div class="field"><label for="fHora">Horário</label><input id="fHora" type="time" step="900"></div>
+        </div>
+        <div class="field"><label for="fBairro">Bairro</label><input id="fBairro" maxlength="60"></div>
+        <div class="field"><label for="fLocal">Local (vai no banner)</label><input id="fLocal" maxlength="90" placeholder="Rua, número, quadra/casa"></div>
+        <div class="two">
+          <div class="field"><label for="fLider">Líder(es)</label><input id="fLider" maxlength="60" placeholder="Ex.: Ana e João"></div>
+          <div class="field"><label for="fTel">WhatsApp do líder</label><input id="fTel" inputmode="tel" maxlength="17" placeholder="(86) 9 9999-9999"></div>
+        </div>
+        <div class="field"><label for="fExtra">Linha extra (opcional)</label><input id="fExtra" maxlength="60" placeholder="Ex.: Crianças de 7 a 10 anos"></div>
+        <label class="tog"><input type="checkbox" id="fAtivo" checked> GC ativo (aparece na busca de banners)</label>
+        <div id="fMsg"></div>
+        <div class="acts">
+          <button class="btn press" type="submit" id="fSubir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5m0 0-4.5 4.5M12 5l4.5 4.5M5 19h14"/></svg>Salvar e subir banners</button>
+          <button class="btn2 press" type="button" id="fSalvar">Só salvar</button>
+          <button class="btn2 press" type="button" id="fApagar" hidden style="color:var(--err)">Apagar</button>
+        </div>
+        <p class="meta" id="fMeta"></p>
+      </form>
+      <div class="prev">
+        <figure><canvas id="cvF" width="1080" height="1080"></canvas><figcaption>Feed <a href="#" id="dlF">Baixar</a></figcaption></figure>
+        <figure><canvas id="cvS" width="1080" height="1920"></canvas><figcaption>Stories <a href="#" id="dlS">Baixar</a></figcaption></figure>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="/vendor/supabase-2.45.4.js"></script>
+<script src="/painel/banner.js"></script>
+<script src="/painel/painel.js"></script>
+</body>
+</html>

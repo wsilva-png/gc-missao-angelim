@@ -16,7 +16,7 @@ na pasta `mapa/` para voltar depois.
 - O site só entrega imagens que estão nas pastas das supervisões.
 
 ### Dados dos GCs
-Planilha **"Dados dos GCs (site)"** dentro da pasta GC do Drive: GC | Supervisão | Líder | Dia | Horário | Bairro.
+Vêm do painel (Supabase). Reserva, se o banco não responder: planilha **"Dados dos GCs (site)"** dentro da pasta GC do Drive: GC | Supervisão | Líder | Dia | Horário | Bairro.
 Mudou o líder? Atualiza a planilha e o site acompanha em até ~10 minutos.
 **Sem endereço e sem telefone.** O nome do GC precisa bater com o nome da pasta no Drive (sem o "GC ").
 GC da planilha sem pasta no Drive aparece como "sem banner ainda".
@@ -25,6 +25,18 @@ Se a planilha não for encontrada, o site usa `public/data/gcs-info.json` como r
 ### Busca
 - Aba **Nome ou líder**: a partir de 3 letras, até 5 resultados (aceita erro de digitação e falta de acento).
 - Aba **Supervisão**: Blue, Green, Red, Yellow.
+
+## Painel (gc.missaoangelim.app/painel)
+Área com login (igual ao da escala: e-mail + senha, ou código por e-mail no primeiro acesso) para criar e editar GCs,
+ver o banner na hora e subir Feed e Stories no Drive.
+- **Quem entra:** quem está em `gc_equipe` (Supabase). `admin` mexe em tudo e cadastra a equipe (aba Equipe);
+  `supervisor` cria e edita só os GCs da própria supervisão.
+- **Dados:** tabela `gc_grupos` (Supabase "Angelim Escala"), ver `supabase/painel.sql`. O site público lê só nome,
+  supervisão, dia, horário, bairro e líder (função `gc_publico`), sem endereço e sem telefone.
+- **Subir no Drive:** o painel desenha os banners (`public/painel/banner.js`) e manda para `/api/painel/subir`, que
+  confere o login e repassa para um Apps Script na conta dona da pasta GC (`google/drive-banners.gs`). Ele cria/renomeia
+  a pasta do GC, leva os banners antigos para ARQUIVADOS e grava os novos.
+  Segredos na Cloudflare: `DRIVE_SCRIPT_URL` e `DRIVE_SCRIPT_SEGREDO`.
 
 ## Estrutura
 - `public/index.html` — a página.

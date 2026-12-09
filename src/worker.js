@@ -2,6 +2,7 @@
 // A página é public/index.html; /api/* lê os banners do Google Drive (ver src/banners.js).
 // Aqui também entram o título e a prévia de link (WhatsApp, etc.).
 import { rotaBanners } from './banners.js';
+import { rotaPainel } from './painel.js';
 
 const TITULO = 'Banners dos GCs · Missão Angelim';
 const DESC = 'Encontre o seu Grupo de Crescimento e baixe os banners de divulgação.';
@@ -9,6 +10,7 @@ const DESC = 'Encontre o seu Grupo de Crescimento e baixe os banners de divulga�
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/painel/')) return rotaPainel(request, env, ctx);
     if (url.pathname.startsWith('/api/')) return rotaBanners(request, env, ctx);
 
     let r = await env.ASSETS.fetch(request);
