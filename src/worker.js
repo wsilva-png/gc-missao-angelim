@@ -10,6 +10,7 @@ const DESC = 'Encontre o seu Grupo de Crescimento e baixe os banners de divulga√
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return Response.redirect(url.origin + '/painel/', 302);
     if (url.pathname.startsWith('/api/painel/')) return rotaPainel(request, env, ctx);
     if (url.pathname.startsWith('/api/')) return rotaBanners(request, env, ctx);
 
