@@ -86,7 +86,9 @@ async function montar(env, origem) {
   const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
   const raiz = env.GC_PASTA_RAIZ || info.raiz;
   const naRaiz = await listar(env, `'${raiz}' in parents and ${PASTA}`);
-  const sups = naRaiz.filter((p) => /SUPERVIS/i.test(p.name));
+  // pastas das supervisões: "GC's BLUE", "GC's SUPERVISÃO BLUE"... (o ARQUIVADOS fica de fora)
+  const CORES = ['BLUE', 'GREEN', 'RED', 'YELLOW'];
+  const sups = naRaiz.filter((p) => !/ARQUIV/i.test(p.name) && (/SUPERVIS/i.test(p.name) || CORES.includes(p.name.trim().split(/\s+/).pop().toUpperCase())));
   if (!sups.length) {
     // diagnóstico: o robô consegue abrir a pasta GC? o que ele vê dentro dela?
     const tk = await tokenGoogle(env);
