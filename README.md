@@ -16,9 +16,11 @@ na pasta `mapa/` para voltar depois.
 - O site só entrega imagens que estão nas pastas das supervisões.
 
 ### Dados dos GCs
-`public/data/gcs-info.json` — líder, dia (0 = domingo … 6 = sábado), horário e bairro de cada GC.
-**Sem endereço e sem telefone.** O nome precisa bater com o nome da pasta no Drive (sem o "GC ").
-GC da lista sem pasta no Drive aparece como "sem banner ainda".
+Planilha **"Dados dos GCs (site)"** dentro da pasta GC do Drive: GC | Supervisão | Líder | Dia | Horário | Bairro.
+Mudou o líder? Atualiza a planilha e o site acompanha em até ~10 minutos.
+**Sem endereço e sem telefone.** O nome do GC precisa bater com o nome da pasta no Drive (sem o "GC ").
+GC da planilha sem pasta no Drive aparece como "sem banner ainda".
+Se a planilha não for encontrada, o site usa `public/data/gcs-info.json` como reserva.
 
 ### Busca
 - Aba **Nome ou líder**: a partir de 3 letras, até 5 resultados (aceita erro de digitação e falta de acento).

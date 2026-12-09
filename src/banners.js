@@ -13,7 +13,7 @@ const DRIVE = 'https://www.googleapis.com/drive/v3';
 const PASTA = "mimeType = 'application/vnd.google-apps.folder'";
 const LISTA_TTL = 600;       // a lista fica 10 min em cache
 const IMG_TTL = 86400;       // a imagem fica 1 dia em cache (a chave muda quando o arquivo muda)
-const CACHE_V = 'v1';
+const CACHE_V = 'v2';
 
 let tokenMem = null;
 
@@ -82,9 +82,47 @@ async function filhos(env, ids, filtro) {
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const rom = (s) => norm(s).replace(/(\d)$/, (d) => ({ 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv' }[d] || d));
 
+// ---------- dados dos GCs: planilha "Dados dos GCs (site)" dentro da pasta GC ----------
+// Colunas: GC | Supervisão | Líder | Dia | Horário | Bairro. Sem a planilha, usa public/data/gcs-info.json.
+const DIAS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+function csv(txt) {
+  const linhas = []; let linha = [], campo = '', aspas = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (aspas) { if (c === '"' && txt[i + 1] === '"') { campo += '"'; i++; } else if (c === '"') aspas = false; else campo += c; }
+    else if (c === '"') aspas = true;
+    else if (c === ',') { linha.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; linha.push(campo); linhas.push(linha); linha = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas;
+}
+async function dadosDaPlanilha(env, raiz) {
+  const pl = (await listar(env, `'${raiz}' in parents and mimeType = 'application/vnd.google-apps.spreadsheet' and name contains 'Dados dos GCs'`))[0];
+  if (!pl) return null;
+  const tk = await tokenGoogle(env);
+  const r = await fetch((env.DRIVE_API || DRIVE) + '/files/' + pl.id + '/export?mimeType=text/csv', { headers: { Authorization: 'Bearer ' + tk } });
+  if (!r.ok) return null;
+  const [cab, ...linhas] = csv(await r.text());
+  const col = (nome) => cab.findIndex((c) => norm(c).startsWith(nome));
+  const iG = col('gc'), iS = col('supervis'), iL = col('lider'), iD = col('dia'), iH = col('hor'), iB = col('bairro');
+  if (iG < 0) return null;
+  const v = (l, i) => (i >= 0 && l[i] != null ? String(l[i]).trim() : '');
+  return linhas.filter((l) => v(l, iG)).map((l) => {
+    const d = DIAS.findIndex((x) => norm(v(l, iD)).startsWith(x.slice(0, 3)));
+    const h = v(l, iH).match(/(\d{1,2})\s*[:hH]\s*(\d{2})?/);
+    return {
+      nome: v(l, iG).replace(/^GC\s+/i, ''), sup: v(l, iS).toUpperCase(), lider: v(l, iL), bairro: v(l, iB),
+      dia: d >= 0 ? d : null, hora: h ? h[1].padStart(2, '0') + ':' + (h[2] || '00') : '', pasta: null,
+    };
+  });
+}
+
 async function montar(env, origem) {
   const info = await env.ASSETS.fetch(new Request(origem + '/data/gcs-info.json')).then((r) => r.json());
   const raiz = env.GC_PASTA_RAIZ || info.raiz;
+  try { const pl = await dadosDaPlanilha(env, raiz); if (pl && pl.length) info.gcs = pl; } catch (e) { console.error('planilha', e); }
   const naRaiz = await listar(env, `'${raiz}' in parents and ${PASTA}`);
   // pastas das supervisões: "GC's BLUE", "GC's SUPERVISÃO BLUE"... (o ARQUIVADOS fica de fora)
   const CORES = ['BLUE', 'GREEN', 'RED', 'YELLOW'];
