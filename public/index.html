@@ -305,7 +305,7 @@ function carregar() {
   st.erro = null; st.carregou = false; renderLista();
   fetch('/api/banners').then(r => r.json().then(d => ({ ok: r.ok, d })))
     .then(({ ok, d }) => {
-      if (!ok) throw new Error(d.erro === 'config' ? 'O site ainda não foi ligado ao Google Drive.' : (d.mensagem || 'Erro no servidor.'));
+      if (!ok) throw new Error(d.mensagem || 'Erro no servidor.');
       st.gcs = (d.gcs || []).map(g => ({ nome: g.nome, sup: g.sup, dia: g.dia, hora: g.hora, bairro: g.bairro, lider: g.lider, feed: g.feed, st: g.st }));
       st.carregou = true;
       if (st.modo === 'sup') renderSups();
