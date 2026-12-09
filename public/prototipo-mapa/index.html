@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Protótipo · GC perto de você</title>
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#060608">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="robots" content="noindex">
+<style>
+/* VOICE: igual à tela de entrada da escala do Criativo — noite, confiante, poucas cores.
+   IDEA: o crachá de acesso da igreja: "missão gc" empilhado em minúsculas, e a busca é a porta de entrada.
+   PICTURE: o brilho azul atrás do título e, depois da busca, os próprios banners dos GCs.
+   COLOUR and TYPE: preto #060608, azul Missão Angelim em degradê, cores das supervisões só como marcadores; Neue Haas Grotesk.
+   LAYOUT: celular = título, busca, resultados; acima de 900px = título fixo à esquerda, resultados à direita. */
+@font-face{font-family:"NHaas";src:url(/fonts/nhaas-display-light.woff) format("woff");font-weight:100 399;font-display:swap}
+@font-face{font-family:"NHaas";src:url(/fonts/nhaas-text-medium.woff) format("woff");font-weight:400 900;font-display:swap}
+:root{--bg:#060608;--s1:#111115;--s2:#18181d;--fill:rgba(255,255,255,.07);--line:rgba(255,255,255,.09);--fg:#f5f6f8;--mut:rgba(230,232,245,.58);--tint:#4d86ff;--grad:linear-gradient(90deg,#1f55ff 0%,#4f86ff 55%,#93b6ff 100%);
+--blue:#5b9dff;--red:#ff6b62;--yellow:#f5c84b;--green:#46d68c;--x:#9aa0b4;--ok:#3ddc84;--warn:#ffa53a;
+--f:"NHaas","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--spring:cubic-bezier(.32,.72,0,1);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--f);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer;background:none;border:0;padding:0}a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:10px}
+.press{transition:transform .2s var(--spring),opacity .2s}.press:active{transform:scale(.97);opacity:.85}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+</head>
+<body>
+<style>
+.wrap{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;position:relative;overflow:hidden}
+.glow{position:absolute;inset:-30% -40% auto;height:900px;background:radial-gradient(34% 34% at 70% 38%,rgba(70,130,255,.7),transparent 70%),radial-gradient(30% 30% at 40% 62%,rgba(24,70,230,.55),transparent 70%),radial-gradient(22% 22% at 78% 24%,rgba(190,215,255,.45),transparent 70%);filter:blur(42px);animation:drift 12s ease-in-out infinite alternate;pointer-events:none;z-index:0}
+@keyframes drift{to{transform:translate(-4%,3%) scale(1.06)}}
+.entrar{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top,0px));right:max(4vw,14px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:var(--fg)}
+.entrar svg{width:20px;height:20px}
+.entrar:hover{background:rgba(255,255,255,.14)}
+.hero{position:relative;z-index:1;padding:calc(56px + env(safe-area-inset-top,0px)) max(5vw,16px) 8px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.wm{display:block;width:132px;height:24px;background:#fff;-webkit-mask:url(/logo.png) left center/contain no-repeat;mask:url(/logo.png) left center/contain no-repeat;margin-bottom:30px;-webkit-mask-position:center;mask-position:center}
+.stack{margin:0;font:500 clamp(50px,15.5vw,132px)/.86 var(--f);letter-spacing:-.06em;text-transform:lowercase}
+.stack span{display:block;animation:up .8s var(--spring) both}
+.stack span:nth-child(2){animation-delay:.08s;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.2em;margin-bottom:-.2em}
+@keyframes up{from{opacity:0;transform:translateY(30px)}}
+.kick{margin:clamp(22px,3.5vw,34px) 0 0;font:500 14px/1.2 var(--f);opacity:.92;animation:up .7s var(--spring) .2s both}
+.lead{margin:8px 0 0;color:var(--mut);font:300 17px/1.45 var(--f);max-width:32ch;animation:up .7s var(--spring) .26s both}
+</style>
+<style>
+.panel{position:relative;z-index:1;padding:26px max(5vw,16px) 56px;display:grid;justify-items:center}.panel>*{width:100%;max-width:560px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:rgba(17,17,21,.78);border:1px solid var(--line);margin-bottom:14px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.seg button{height:44px;border-radius:12px;font-size:15px;font-weight:500;color:var(--mut)}
+.seg button[aria-selected="true"]{background:var(--grad);color:#fff;font-weight:600}
+.sups{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sup{position:relative;text-align:left;padding:16px 14px;border-radius:18px;background:rgba(17,17,21,.82);border:1px solid var(--line);overflow:hidden;min-height:92px;display:grid;align-content:space-between;gap:10px}
+.sup::before{content:"";position:absolute;inset:auto -20% -60% auto;width:120px;height:120px;border-radius:50%;background:var(--c);opacity:.18;filter:blur(20px)}
+.sup i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.sup b{font-size:18px;font-weight:600;line-height:1.1}.sup small{display:block;color:var(--mut);font-size:13px;font-weight:500;margin-top:2px}
+.sup[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,#111115)}
+.search{position:relative}
+.search svg.lupa{position:absolute;left:18px;top:19.5px;width:21px;height:21px;color:var(--mut);pointer-events:none;z-index:1}
+.search input{width:100%;height:60px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(17,17,21,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:0 48px 0 50px;font-size:18px;font-weight:500;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:var(--mut);font-weight:300}
+.search input:focus{border-color:var(--tint);box-shadow:0 0 0 4px rgba(77,134,255,.18)}
+.search input::-webkit-search-cancel-button{display:none}
+.clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-width:640px}
+.chip{height:36px;padding:0 13px;border-radius:18px;background:var(--fill);border:1px solid var(--line);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:7px;color:var(--mut)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 20%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent);color:var(--fg)}
+.hint{margin:12px 2px 10px;font-size:13px;color:var(--mut);min-height:18px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:6px}.pill i{width:7px;height:7px;border-radius:50%;background:var(--mut)}.pill.live i{background:var(--ok)}.pill.warn i{background:var(--warn)}
+.list{display:grid;gap:10px}
+.gc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:14px 14px 14px 12px;text-align:left;border-radius:18px;background:rgba(17,17,21,.82);border:1px solid var(--line)}
+.gc:hover{border-color:rgba(255,255,255,.18)}
+.gc .tag{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:600;font-size:14px}
+.gc b{display:block;font-weight:600;font-size:17px;line-height:1.2}
+.gc .who{display:block;font-size:14px;margin-top:2px}
+.gc .when{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.gc mark{background:none;color:var(--fg);text-decoration:underline;text-decoration-color:var(--tint);text-decoration-thickness:2px;text-underline-offset:3px}
+.gc .chev{color:var(--mut)}
+.sec{display:flex;align-items:center;gap:8px;margin:22px 2px 8px;font-size:13px;font-weight:600;color:var(--mut);max-width:640px}
+.sec i{width:9px;height:9px;border-radius:50%;background:var(--c)}.sec span{margin-left:auto;font-weight:500}
+.empty{padding:26px 18px;border-radius:18px;background:rgba(17,17,21,.82);border:1px solid var(--line);text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--fg);font-size:17px;margin-bottom:4px}
+.foot{text-align:center;margin:34px 2px 0;color:var(--mut);font-size:13px;line-height:1.5;max-width:640px}
+@media (min-width:900px){
+  .hero{padding-top:12vh}
+}
+</style>
+<style>
+.seg{grid-template-columns:1fr 1fr 1fr}
+.proto{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;font-size:12px;font-weight:600;padding:5px 11px;border-radius:10px;background:rgba(255,165,58,.16);color:var(--warn);border:1px solid rgba(255,165,58,.3)}
+.cep{display:grid;grid-template-columns:1fr auto;gap:8px}
+.cep input{height:60px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(17,17,21,.78);padding:0 18px;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;outline:none}
+.cep input:focus{border-color:var(--tint);box-shadow:0 0 0 4px rgba(77,134,255,.18)}
+.cep input::placeholder{color:var(--mut);font-weight:300}
+.go{height:60px;padding:0 22px;border-radius:18px;background:var(--grad);color:#fff;font-weight:600;font-size:16px}
+.geo{margin-top:10px;width:100%;height:48px;border-radius:14px;background:var(--fill);border:1px solid var(--line);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.geo svg{width:18px;height:18px;color:var(--tint)}
+.mapbox{position:relative;margin-top:14px;border-radius:20px;overflow:hidden;border:1px solid var(--line);height:min(56vh,440px);min-height:300px;background:#0e0f13}
+#map{position:absolute;inset:0}
+.leaflet-container{font:inherit;background:#0e0f13}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.5)}
+.leaflet-control-attribution{background:rgba(14,14,18,.7)!important;color:var(--mut)!important;font-size:10px!important}.leaflet-control-attribution a{color:var(--mut)!important}
+.leaflet-bar a{background:#18181d!important;color:var(--fg)!important;border-color:var(--line)!important}.leaflet-bar{border:0!important}
+.veil{position:absolute;inset:0;z-index:500;display:grid;place-items:center;background:rgba(6,6,8,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);text-align:center;padding:20px;color:var(--mut);font-size:15px}
+.veil b{display:block;color:var(--fg);font-size:17px;margin-bottom:4px}
+.pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.5);display:grid;place-items:center}
+.pin i{transform:rotate(45deg);font:600 13px var(--f);color:#0a0a0c;font-style:normal}
+.me{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--tint);box-shadow:0 0 0 7px rgba(77,134,255,.3)}
+.near{display:grid;gap:10px;margin-top:14px}
+.ng{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:14px;border-radius:18px;background:rgba(17,17,21,.82);border:1px solid var(--line);text-align:left;width:100%}
+.ng[aria-current="true"]{border-color:var(--c)}
+.ng .n{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:600;font-size:17px}
+.ng b{display:block;font-size:17px;font-weight:600}
+.ng .l1{display:block;font-size:14px;margin-top:2px}
+.ng .l2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ng .t{font-size:12px;font-weight:600;padding:4px 9px;border-radius:9px;background:var(--fill);color:var(--mut)}
+.ng .t.km{color:var(--fg)}
+.ng .acts{display:flex;gap:8px;margin-top:12px}
+.ng .acts a{height:38px;padding:0 13px;border-radius:11px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:var(--fill)}
+.ng .acts a.wa{background:#1fa855;color:#fff}
+.st{margin:12px 2px 0;font-size:14px;color:var(--mut);text-align:center;min-height:20px}.st.err{color:var(--red)}
+.note{margin-top:12px;font-size:13px;color:var(--mut);text-align:center;line-height:1.5}
+</style>
+<div class="proto">Protótipo · só para ver como fica</div>
+<div class="wrap">
+<div class="glow" aria-hidden="true"></div>
+<header class="hero">
+  <span class="wm" role="img" aria-label="Missão Angelim"></span>
+  <h1 class="stack"><span>grupos de</span><span>crescimento</span></h1>
+  <p class="kick">Missão Angelim · Parnaíba</p>
+  <p class="lead">Encontre um GC perto da sua casa: digite o CEP ou use a sua localização.</p>
+</header>
+<main class="panel">
+  <div class="seg" role="tablist">
+    <button type="button" role="tab" aria-selected="false" onclick="location.href='/'">Nome ou líder</button>
+    <button type="button" role="tab" aria-selected="false" onclick="location.href='/'">Supervisão</button>
+    <button type="button" role="tab" aria-selected="true">Perto de mim</button>
+  </div>
+  <form class="cep" id="fCep">
+    <input id="cep" inputmode="numeric" maxlength="9" placeholder="Seu CEP" aria-label="CEP" autocomplete="postal-code">
+    <button class="go press" type="submit">Buscar</button>
+  </form>
+  <button class="geo press" id="geo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>Usar minha localização</button>
+  <p class="st" id="st" aria-live="polite"></p>
+  <div class="mapbox"><div id="map"></div><div class="veil" id="veil"><div><b>Onde você mora?</b>Os 3 GCs mais perto aparecem aqui.</div></div></div>
+  <div class="near" id="near"></div>
+  <p class="note">O círculo mostra só a região do GC, nunca o endereço da casa. O endereço exato o líder passa pelo WhatsApp.</p>
+</main>
+</div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script>
+{
+// centro aproximado de cada bairro (OpenStreetMap). No sistema de verdade, cada GC teria o seu ponto aproximado no painel.
+const BAIRRO = { 'piaui': [-2.9178, -41.7437], 'bairropiaui': [-2.9178, -41.7437], 'boaesperanca': [-2.9178, -41.7579], 'centro': [-2.9051, -41.7771],
+  'fatima': [-2.9061, -41.7688], 'nossasenhoradefatima': [-2.9061, -41.7688], 'floriopolis': [-2.8963, -41.7183], 'freihigino': [-2.9148, -41.7436],
+  'joaoxxiii': [-2.9064, -41.7234], 'joazsousa': [-2.9422, -41.7825], 'novaparnaiba': [-2.914, -41.7783], 'pindorama': [-2.9118, -41.7585],
+  'planalto': [-2.9165, -41.7325], 'reisveloso': [-2.9062, -41.7412], 'rodoviaria': [-2.9257, -41.7511], 'sabiazal': [-2.951, -41.7511],
+  'saobenedito': [-2.9054, -41.7585], 'simpliciodias': [-2.928, -41.6969], 'centroluiscorreia': [-2.8818, -41.6658] };
+const COR = { BLUE: '#5b9dff', GREEN: '#46d68c', RED: '#ff6b62', YELLOW: '#f5c84b' };
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const hora = h => { const [a, b] = String(h || '').split(':'); return a ? a.replace(/^0/, '') + 'h' + (b && b !== '00' ? b : '') : ''; };
+const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fmtKm = d => d < 1 ? Math.round(d * 10) * 100 + ' m' : d.toFixed(1).replace('.', ',') + ' km';
+
+let gcs = [];
+const map = L.map('map', { scrollWheelZoom: false, zoomControl: true }).setView([-2.912, -41.75], 13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '&copy; OpenStreetMap' }).addTo(map);
+const camada = L.layerGroup().addTo(map);
+
+fetch('/api/banners').then(r => r.json()).then(d => {
+  // GCs do mesmo bairro ganham um pequeno deslocamento para os círculos não ficarem um em cima do outro
+  const porB = {};
+  gcs = (d.gcs || []).filter(g => norm(g.bairro) !== 'googlemeet').map(g => {
+    const b = BAIRRO[norm(g.bairro)]; if (!b) return null;
+    const i = porB[norm(g.bairro)] = (porB[norm(g.bairro)] || 0) + 1, ang = i * 2.4, r = i > 1 ? 0.0028 : 0;
+    return Object.assign({}, g, { pt: [b[0] + r * Math.sin(ang), b[1] + r * Math.cos(ang)] });
+  }).filter(Boolean);
+});
+
+function mostrar(eu, rotulo) {
+  $('veil').hidden = true; camada.clearLayers();
+  const perto = gcs.map(g => Object.assign({ d: km(eu, g.pt) }, g)).sort((a, b) => a.d - b.d).slice(0, 3);
+  L.marker(eu, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(camada);
+  perto.forEach((g, i) => {
+    L.circle(g.pt, { radius: 350, color: COR[g.sup], weight: 1.5, opacity: .8, fillColor: COR[g.sup], fillOpacity: .16, interactive: false }).addTo(camada);
+    L.marker(g.pt, { icon: L.divIcon({ className: '', html: '<div class="pin" style="--c:' + COR[g.sup] + '"><i>' + (i + 1) + '</i></div>', iconSize: [32, 32], iconAnchor: [16, 38] }) })
+      .on('click', () => foco(i)).addTo(camada);
+  });
+  map.fitBounds(L.latLngBounds([eu].concat(perto.map(g => g.pt))).pad(0.25));
+  $('st').innerHTML = esc(rotulo);
+  $('near').innerHTML = perto.map((g, i) => '<button class="ng press" type="button" data-i="' + i + '" style="--c:' + COR[g.sup] + '"><span class="n">' + (i + 1) + '</span><span>'
+    + '<b>GC ' + esc(g.nome) + '</b><span class="l1">' + esc([g.dia != null ? DIAS[g.dia] : '', hora(g.hora)].filter(Boolean).join(', ')) + (g.lider ? ' · ' + esc(g.lider) : '') + '</span>'
+    + '<span class="l2"><span class="t km">' + fmtKm(g.d) + '</span><span class="t">' + esc(g.bairro) + '</span></span>'
+    + '<span class="acts"><a class="wa" href="#" onclick="event.preventDefault();alert(\'No sistema de verdade: abre o WhatsApp do líder (ou da secretaria) já com a mensagem “Quero participar do GC ' + esc(g.nome) + '”.\')">Quero participar</a></span>'
+    + '</span></button>').join('');
+  window._perto = perto;
+}
+function foco(i) {
+  const g = window._perto[i]; map.flyTo(g.pt, 15, { duration: .6 });
+  document.querySelectorAll('.ng').forEach(b => b.setAttribute('aria-current', b.dataset.i == i));
+}
+$('near').addEventListener('click', e => { const b = e.target.closest('.ng'); if (b && !e.target.closest('a')) foco(+b.dataset.i); });
+
+$('cep').addEventListener('input', e => { const v = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; });
+$('fCep').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cep = $('cep').value.replace(/\D/g, '');
+  if (cep.length !== 8) { $('st').className = 'st err'; $('st').textContent = 'Digite os 8 números do CEP.'; return; }
+  $('st').className = 'st'; $('st').textContent = 'Procurando…';
+  try {
+    const end = await fetch('https://viacep.com.br/ws/' + cep + '/json/').then(r => r.json());
+    if (end.erro) throw new Error('CEP não encontrado.');
+    const q = async p => { const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&' + new URLSearchParams(p)).then(r => r.json()); return r[0] ? [+r[0].lat, +r[0].lon] : null; };
+    let pt = end.logradouro ? await q({ street: end.logradouro, city: end.localidade, state: end.uf, country: 'Brasil' }) : null;
+    if (!pt && end.bairro) pt = BAIRRO[norm(end.bairro)] || await q({ q: end.bairro + ', ' + end.localidade + ', ' + end.uf });
+    if (!pt) throw new Error('Não achei esse CEP no mapa. Tente a localização.');
+    mostrar(pt, 'Perto de ' + [end.logradouro, end.bairro].filter(Boolean).join(', '));
+  } catch (err) { $('st').className = 'st err'; $('st').textContent = err.message || 'Não deu para buscar agora.'; }
+});
+$('geo').addEventListener('click', () => {
+  if (!navigator.geolocation) return;
+  $('st').className = 'st'; $('st').textContent = 'Pegando sua localização…';
+  navigator.geolocation.getCurrentPosition(p => mostrar([p.coords.latitude, p.coords.longitude], 'Perto de você'),
+    () => { $('st').className = 'st err'; $('st').textContent = 'Não deu para pegar a localização. Use o CEP.'; }, { enableHighAccuracy: false, timeout: 10000 });
+});
+}
+</script>
+</body>
+</html>
