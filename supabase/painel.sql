@@ -74,8 +74,15 @@ create trigger gc_grupos_touch before insert or update on public.gc_grupos
 alter table public.gc_grupos enable row level security;
 alter table public.gc_equipe enable row level security;
 
+-- (gc_eu() devolve uma linha; "linha is not null" só é verdade se TODOS os campos estiverem preenchidos,
+--  e o admin não tem supervisão — por isso a checagem usa gc_membro(), que devolve true/false)
+create or replace function public.gc_membro() returns boolean language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from public.gc_equipe e where e.email = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+revoke all on function public.gc_membro() from public, anon;
+grant execute on function public.gc_membro() to authenticated;
 drop policy if exists gc_grupos_ver on public.gc_grupos;
-create policy gc_grupos_ver on public.gc_grupos for select to authenticated using ((select public.gc_eu()) is not null);
+create policy gc_grupos_ver on public.gc_grupos for select to authenticated using ((select public.gc_membro()));
 drop policy if exists gc_grupos_criar on public.gc_grupos;
 create policy gc_grupos_criar on public.gc_grupos for insert to authenticated with check (public.gc_pode(supervisao));
 drop policy if exists gc_grupos_editar on public.gc_grupos;
